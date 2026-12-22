@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#075e54">
 <title>Report Moderation | DMA 26 Chat</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="account-session.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#17252a;font-family:Arial,sans-serif}
 header{background:#075e54;color:#fff;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -38,7 +39,7 @@ button:disabled{opacity:.55;cursor:wait}
 <script>
 const SUPABASE_URL='https://yfjvqxnrohqxyghbytfn.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_zYrO-tjmnhybxD_N_E0svg_ZP5hgZuX';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,window.DMA26.authOptions());
 const notice=document.getElementById('notice');
 const reports=document.getElementById('reports');
 function message(text,isError=false){notice.textContent=text;notice.classList.toggle('error',isError);}
