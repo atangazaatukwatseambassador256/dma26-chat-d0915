@@ -1190,8 +1190,14 @@ document.getElementById("emojiButton").addEventListener("click",()=>{
 });
 document.getElementById("logoutButton").addEventListener("click",async()=>{
  await updateLastSeen();
+ const activeKey=window.DMA26.activeStorageKey();
+ const saved=window.DMA26.getAccounts().filter(account=>account.userId!==currentUser.id);
+ window.DMA26.setAccounts(saved);
  const {error}=await supabaseClient.auth.signOut();
  if(error){showNotice("Logout failed: "+error.message,true);return;}
+ localStorage.removeItem(activeKey);
+ if(saved.length)localStorage.setItem("dma26_active_auth_storage",saved[0].storageKey);
+ else localStorage.removeItem("dma26_active_auth_storage");
  window.location.replace("login.html");
 });
 supabaseClient.auth.onAuthStateChange((event,session)=>{
