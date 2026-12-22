@@ -23,6 +23,8 @@ jobs:
           npm ls --depth=0
           node --input-type=module -e "import('livekit-server-sdk').then(m => { if (!m.AccessToken) process.exit(1); })"
           node --input-type=module -e "import('web-push').then(m => { if (!(m.default || m)) process.exit(1); })"
+      - name: Check browser authentication helper syntax
+        run: node --check account-session.js
       - name: Check service worker syntax
         run: node --check service-worker.js
       - name: Check inline JavaScript syntax in HTML pages
