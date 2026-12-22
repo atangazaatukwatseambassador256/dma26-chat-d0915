@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#075e54">
 <title>Groups | DMA 26 Chat</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="account-session.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f0f4fa;color:#172033}
 header{background:linear-gradient(120deg,#075e54,#087f8c);color:white;padding:20px 7%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -49,7 +50,7 @@ button{background:#087f8c;color:white;border:0;padding:12px 18px;border-radius:1
 <script>
 const SUPABASE_URL='https://yfjvqxnrohqxyghbytfn.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_zYrO-tjmnhybxD_N_E0svg_ZP5hgZuX';
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,window.DMA26.authOptions());
 let me=null,selected=new Map(),searchTimer=null,manageGroup=null,manageIsAdmin=false,manageAdmins=new Set(),manageSearchTimer=null;
 const $=id=>document.getElementById(id);
 function notice(message,isError=false){$('notice').textContent=message;$('notice').classList.toggle('error',isError);}
