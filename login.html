@@ -206,9 +206,8 @@
 
         if (error) throw error;
 
-        alert("Atangaza Atukwatse Ambassador welcomes you to DMA 26 Chat.");
-
-        window.location.href = "chat.html";
+        sessionStorage.setItem("dma26_welcome_notice", "Atangaza Atukwatse Ambassador welcomes you to DMA 26 Chat.");
+        window.location.replace("chat.html");
 
       } catch (error) {
         alert("Login failed: " + error.message);
