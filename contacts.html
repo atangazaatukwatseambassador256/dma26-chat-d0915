@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Find People | DMA 26 Chat</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="account-session.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#071b22;color:white;min-height:100vh}
@@ -56,10 +57,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 const SUPABASE_URL = 'https://yfjvqxnrohqxyghbytfn.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_zYrO-tjmnhybxD_N_E0svg_ZP5hgZuX';
 
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
+const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,window.DMA26.authOptions());
 
 const searchInput = document.getElementById('searchInput');
 const searchButton = document.getElementById('searchButton');
