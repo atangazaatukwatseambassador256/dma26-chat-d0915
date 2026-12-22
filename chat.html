@@ -72,7 +72,10 @@ button,input{font:inherit}button{cursor:pointer}
 .composer-action{border:0;background:transparent;color:#54656f;font-size:22px;padding:7px}
  .voice-note-action{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:0;border-radius:50%;background:#087e70;color:white;box-shadow:0 4px 12px #087e7040;transition:transform .18s,box-shadow .18s}.voice-note-action svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
  .voice-note-action:hover{transform:translateY(-2px);box-shadow:0 8px 18px #087e7048}
- .recording-controls{flex:1;min-width:0;min-height:52px;display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #d9e5e1;border-radius:28px;padding:6px 9px;box-shadow:0 2px 8px #102a2410}.recording-controls:not(.preview) .recording-wave span{animation-duration:var(--wave-speed,.55s)}.recording-controls button:disabled{opacity:.38;cursor:not-allowed}
+ .recording-controls{flex:1 1 auto;min-width:0;min-height:58px;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #d9e5e1;border-radius:30px;padding:7px 10px;box-shadow:0 2px 8px #102a2410}.recording-controls:not(.preview) .recording-wave span{animation-duration:var(--wave-speed,.55s)}.recording-controls button:disabled{opacity:.38;cursor:not-allowed}
+ .composer.recording-mode{gap:8px}.composer.recording-mode .recording-controls{width:100%;flex:1 1 100%;order:0}.composer.recording-mode>*:not(.recording-controls){display:none!important}
+ .voice-preview{width:min(230px,38vw);height:38px;min-width:105px;flex:1 1 150px}.recording-controls.preview .recording-meta{flex:0 1 auto}.recording-controls.preview .recording-wave{display:none}.recording-controls.preview .voice-preview:not([hidden]){display:block}.recording-controls:not(.preview) .voice-preview{display:none!important}
+ @media(max-width:520px){.composer{padding:9px;gap:6px}.composer.recording-mode{padding:8px}.recording-controls{gap:6px;padding:5px 7px}.record-cancel,.record-stop,.record-send{width:34px;height:34px;flex-basis:34px}.recording-meta{gap:6px}.recording-wave{gap:2px}.recording-wave span{width:2px}.voice-preview{width:38vw;min-width:95px}}
  .recording-controls[hidden]{display:none}
  .record-cancel,.record-stop,.record-send{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:50%;display:grid;place-items:center;font-size:18px}
  .record-cancel{background:#fff0f0;color:#c0392b}.record-stop{background:#fff0f0;color:#c0392b}.record-send{background:#087e70;color:#fff}
@@ -175,6 +178,7 @@ button,input{font:inherit}button{cursor:pointer}
    <div class="recording-controls" id="recordingControls" hidden>
     <button type="button" class="record-cancel" id="cancelVoiceButton" title="Cancel recording" aria-label="Cancel recording">×</button>
     <div class="recording-meta"><span class="recording-dot"></span><span class="recording-timer" id="recordingTimer">0:00</span><div class="recording-wave" id="recordingWave" aria-label="Audio recording waveform"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span class="recording-label" id="recordingLabel">Recording</span></div>
+    <audio id="voicePreview" class="voice-preview" controls playsinline hidden></audio>
     <button type="button" class="record-stop" id="stopVoiceButton" title="Stop recording" aria-label="Stop recording">■</button>
     <button type="button" class="record-send" id="sendVoiceButton" title="Send voice note" aria-label="Send voice note" hidden>➤</button>
    </div>
@@ -969,7 +973,28 @@ document.getElementById("declineCallButton").addEventListener("click",async()=>{
 document.getElementById("hangupCallButton").addEventListener("click",hangupCall);
 
 /* VOICE NOTES — record, review, cancel or send */
- let mediaRecorder=null,recordedChunks=[],recordingStream=null,recordingBlob=null,discardRecording=false,recordingClock=null,recordingStartedAt=0;
+ let mediaRecorder=null,recordedChunks=[],recordingStream=null,recordingBlob=null,discardRecording=false,recordingClock=null,recordingStartedAt=0,recordingAudioContext=null,recordingAnalyser=null,recordingFrame=0;
+ const voicePreview=document.getElementById("voicePreview");
+ const recordingBars=[...document.querySelectorAll("#recordingWave span")];
+ function animateRecordingWave(){
+  if(!recordingAnalyser)return;
+  const samples=new Uint8Array(recordingAnalyser.fftSize);
+  recordingAnalyser.getByteTimeDomainData(samples);
+  const step=Math.max(1,Math.floor(samples.length/recordingBars.length));
+  recordingBars.forEach((bar,index)=>{
+   let energy=0;
+   for(let j=0;j<step;j++){const v=(samples[index*step+j]||128)-128;energy+=v*v;}
+   const rms=Math.sqrt(energy/step)/128;
+   bar.style.height=Math.round(5+Math.min(1,rms*3)*25)+"px";
+  });
+  recordingFrame=requestAnimationFrame(animateRecordingWave);
+ }
+ function stopRecordingWave(){
+  if(recordingFrame)cancelAnimationFrame(recordingFrame);
+  recordingFrame=0;recordingAnalyser=null;
+  if(recordingAudioContext){recordingAudioContext.close().catch(()=>{});recordingAudioContext=null;}
+  recordingBars.forEach(bar=>bar.style.height="7px");
+ }
  const voiceNoteButton=document.getElementById("voiceNoteButton");
  const recordingControls=document.getElementById("recordingControls");
  const recordingTimer=document.getElementById("recordingTimer");
@@ -980,9 +1005,12 @@ document.getElementById("hangupCallButton").addEventListener("click",hangupCall)
  function formatRecordingTime(seconds){return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");}
  function resetVoiceComposer(){
   if(recordingClock){clearInterval(recordingClock);recordingClock=null;}
+  stopRecordingWave();
   if(recordingStream){recordingStream.getTracks().forEach(track=>track.stop());recordingStream=null;}
   mediaRecorder=null;recordedChunks=[];recordingBlob=null;discardRecording=false;
+  if(voicePreview){voicePreview.pause();if(voicePreview.src)URL.revokeObjectURL(voicePreview.src);voicePreview.removeAttribute("src");voicePreview.load();voicePreview.hidden=true;}
   recordingControls.hidden=true;recordingControls.classList.remove("preview");
+  document.getElementById("messageForm").classList.remove("recording-mode");
   recordingTimer.textContent="0:00";recordingLabel.textContent="Recording";
   stopVoiceButton.hidden=false;stopVoiceButton.disabled=false;sendVoiceButton.hidden=true;sendVoiceButton.disabled=false;cancelVoiceButton.disabled=false;
   voiceNoteButton.hidden=false;voiceNoteButton.disabled=false;
@@ -1003,20 +1031,28 @@ document.getElementById("hangupCallButton").addEventListener("click",hangupCall)
    mediaRecorder.ondataavailable=event=>{if(event.data?.size)recordedChunks.push(event.data);};
    mediaRecorder.onstop=()=>{
     if(recordingClock){clearInterval(recordingClock);recordingClock=null;}
+    stopRecordingWave();
     if(recordingStream){recordingStream.getTracks().forEach(track=>track.stop());recordingStream=null;}
     if(discardRecording){resetVoiceComposer();showNotice("Voice recording cancelled.");return;}
-    recordingBlob=new Blob(recordedChunks,{type:mediaRecorder?.mimeType||"audio/webm"});
+    const audioType=mediaRecorder?.mimeType||recordedChunks[0]?.type||"audio/webm";
+    recordingBlob=new Blob(recordedChunks,{type:audioType});
     if(!recordingBlob.size){resetVoiceComposer();showNotice("No voice note was recorded.",true);return;}
-    recordingControls.classList.add("preview");recordingLabel.textContent="Ready to send";
+    voicePreview.src=URL.createObjectURL(recordingBlob);voicePreview.hidden=false;
+    recordingControls.classList.add("preview");recordingLabel.textContent="Review audio";
     stopVoiceButton.hidden=true;sendVoiceButton.hidden=false;sendVoiceButton.disabled=false;
     showNotice("Voice note ready. Send it or cancel.");
    };
-   recordingControls.hidden=false;recordingControls.classList.remove("preview");voiceNoteButton.hidden=true;
+   recordingControls.hidden=false;recordingControls.classList.remove("preview");
+   document.getElementById("messageForm").classList.add("recording-mode");voiceNoteButton.hidden=true;
    cancelVoiceButton.hidden=false;stopVoiceButton.hidden=false;sendVoiceButton.hidden=false;sendVoiceButton.disabled=true;
    document.getElementById("sendButton").hidden=true;
    document.getElementById("messageInput").hidden=true;
    document.getElementById("emojiButton").hidden=true;
    document.getElementById("attachmentButton").hidden=true;
+   try{
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(AudioContextClass){recordingAudioContext=new AudioContextClass();recordingAnalyser=recordingAudioContext.createAnalyser();recordingAnalyser.fftSize=256;recordingAudioContext.createMediaStreamSource(recordingStream).connect(recordingAnalyser);recordingAudioContext.resume().catch(()=>{});recordingFrame=requestAnimationFrame(animateRecordingWave);}
+   }catch(waveError){console.warn("Live waveform unavailable",waveError);}
    recordingStartedAt=Date.now();recordingTimer.textContent="0:00";
    recordingClock=setInterval(()=>{recordingTimer.textContent=formatRecordingTime(Math.floor((Date.now()-recordingStartedAt)/1000));},250);
    mediaRecorder.start(200);showNotice("Recording your voice note...");
