@@ -169,16 +169,12 @@
     </div>
   </main>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="account-session.js"></script>
 
   <script>
     const SUPABASE_URL = 'https://yfjvqxnrohqxyghbytfn.supabase.co';
 
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_zYrO-tjmnhybxD_N_E0svg_ZP5hgZuX';
-
-    const supabaseClient = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_PUBLISHABLE_KEY
-    );
 
     document.getElementById("registerForm").addEventListener("submit", async function(event) {
       event.preventDefault();
@@ -204,7 +200,8 @@
       button.textContent = "Creating account...";
 
       try {
-        const { data, error } = await supabaseClient.auth.signUp({
+        const accountClient = window.DMA26.createClientForEmail(email);
+        const { data, error } = await accountClient.auth.signUp({
           email,
           password,
           options: {
@@ -222,6 +219,7 @@
           return;
         }
 
+        window.DMA26.activateAccount(data.user, email, window.DMA26.storageKeyForEmail(email));
         sessionStorage.setItem("dma26_welcome_notice", "Atangaza Atukwatse Ambassador welcomes you to DMA 26 Chat. Your account has been created.");
         window.location.replace("chat.html");
 
