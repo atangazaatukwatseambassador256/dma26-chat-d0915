@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#075e54">
 <title>DMA 26 Chat</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="account-session.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -132,6 +133,7 @@ button,input{font:inherit}button{cursor:pointer}
    <div class="dropdown" id="profileMenu">
     <button id="openProfile">👤 My Profile</button>
     <button id="openSettings">⚙ Settings</button>
+    <button onclick="location.href='account-manager.html'">👥 Manage / Switch Accounts</button>
     <button id="logoutButton">↪ Logout</button>
    </div>
   </div>
@@ -214,7 +216,7 @@ button,input{font:inherit}button{cursor:pointer}
 <script>
 const SUPABASE_URL='https://yfjvqxnrohqxyghbytfn.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_zYrO-tjmnhybxD_N_E0svg_ZP5hgZuX';
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,window.DMA26.authOptions());
 
 let currentUser=null;
 let userPreferences={};
@@ -341,6 +343,7 @@ async function loadAccount(){
  const {data,error}=await supabaseClient.auth.getUser();
  if(error||!data.user){window.location.replace("login.html");return;}
  currentUser=data.user;
+ window.DMA26.registerCurrentAccount(currentUser);
  const {data:preferenceRow}=await supabaseClient.from("user_preferences").select("preferences").eq("user_id",currentUser.id).maybeSingle();
  userPreferences=preferenceRow?.preferences||{};
  startOnlinePresence();
