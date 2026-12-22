@@ -65,7 +65,7 @@ button,input{font:inherit}button{cursor:pointer}
 .empty h2{color:var(--green);margin-bottom:10px;font-size:21px}
 .composer{padding:12px 18px;background:#f0f2f5;display:flex;gap:10px;align-items:center}
 .composer input{flex:1;min-width:0;padding:14px 18px;border:0;background:white;border-radius:25px;outline:none;font-size:14px}
-.composer-action{border:0;background:transparent;color:#54656f;font-size:22px;padding:7px}
+.composer-action{border:0;background:transparent;color:#54656f;font-size:22px;padding:7px}.voice-note-action{font-size:12px;font-weight:700;background:#d9fdd3;color:#075e54;border-radius:20px;padding:10px 13px;white-space:nowrap}
 .send{width:45px;height:45px;border:0;border-radius:50%;background:var(--green);color:white;font-size:20px}
 .send:disabled{opacity:.45;cursor:not-allowed}
 .menu-wrap{position:relative}
@@ -121,7 +121,7 @@ button,input{font:inherit}button{cursor:pointer}
   <button class="nav-button" data-tab="pinned"><span>📌</span>Pinned</button>
  </div>
  <a class="find-people" href="contacts.html">＋ Find People / Add Contacts</a>
- <div class="quick-links"><a href="groups.html">Groups</a><a href="status.html">Status</a><a href="notifications.html">Notifications</a><a href="privacy.html">Privacy</a></div>
+ <div class="quick-links"><a href="groups.html">Groups</a><a href="status.html">Status</a><a href="notifications.html">Notifications</a><a href="privacy.html">Settings</a></div>
  <div class="search"><input id="search" placeholder="⌕ Search conversations..."></div>
  <div class="section" id="listHeading">YOUR CONVERSATIONS</div>
  <div class="contacts" id="contacts"><div class="empty-list">Loading your conversations...</div></div>
@@ -148,7 +148,7 @@ button,input{font:inherit}button{cursor:pointer}
  <form class="composer" id="messageForm">
   <button type="button" class="composer-action" title="Emoji" id="emojiButton">☺</button>
   <input id="messageInput" placeholder="Select a chat first..." autocomplete="off" disabled>
-  <button type="button" class="composer-action" title="Record a voice note" id="voiceNoteButton">🎙</button>
+  <button type="button" class="composer-action voice-note-action" title="Record a voice note" aria-label="Record a voice note" id="voiceNoteButton">🎙 Voice note</button>
   <button type="button" class="composer-action" title="Photos, videos, audio and documents" id="attachmentButton">＋</button>
   <button class="send" id="sendButton" type="submit" disabled>➤</button>
  </form>
