@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#075e54"><title>Manage Accounts | DMA 26 Chat</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="account-session.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f2;color:#17252b;font-family:Arial,sans-serif;min-height:100vh}
+header{background:#075e54;color:#fff;padding:19px max(18px,calc((100% - 850px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:bold}.wrap{max-width:850px;margin:32px auto;padding:0 18px}
+h1{font-size:27px;margin:0 0 8px}.intro{color:#64747a;line-height:1.6;margin:0 0 22px}
+.panel{background:white;border-radius:15px;padding:20px;margin-bottom:17px;box-shadow:0 4px 18px #102b2510}
+.account{display:flex;align-items:center;gap:13px;padding:14px 0;border-bottom:1px solid #e8efed}.account:last-child{border:0}
+.avatar{width:43px;height:43px;flex:0 0 43px;border-radius:50%;display:grid;place-items:center;background:#d9f5e9;color:#075e54;font-weight:bold}
+.details{flex:1;min-width:0}.details strong,.details small{display:block;overflow-wrap:anywhere}.details small{color:#71817e;margin-top:5px}
+button{border:0;border-radius:9px;padding:11px 14px;background:#087f72;color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#e8f4ef;color:#075e54}button.danger{background:#fff0ee;color:#b3261e}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.notice{padding:12px;border-radius:9px;background:#e8f4ef;color:#075e54;font-size:13px;margin-bottom:14px}
+@media(max-width:560px){.account{align-items:flex-start;flex-wrap:wrap}.account .actions{width:100%;padding-left:56px}}
+</style></head>
+<body>
+<header><strong>DMA 26 CHAT · ACCOUNTS</strong><a href="chat.html">← Back to Chat</a></header>
+<main class="wrap">
+<h1>Accounts on this device</h1>
+<p class="intro">Keep multiple DMA 26 Chat accounts on this laptop or phone. Switch between them without signing the others out. There is no one-account-per-device limit.</p>
+<div id="notice" class="notice">Loading your saved accounts…</div>
+<section class="panel"><div id="accountList"></div></section>
+<section class="panel">
+<h3 style="margin:0 0 9px">Add another account</h3>
+<p style="color:#64747a;line-height:1.6;margin:0 0 14px">Create a new account or sign in to an existing one. It will be saved separately on this device.</p>
+<div class="actions"><button id="addAccount">＋ Add / Sign in to another account</button><button class="secondary" id="backToChat">Return to Chat</button></div>
+</section>
+<p style="font-size:12px;color:#71817e;line-height:1.6">Removing an account here only removes its saved sign-in from this device. It does not delete the DMA 26 account or its messages from the service. Use this only on a device you trust, and protect shared devices with a screen lock.</p>
+</main>
+<script>
+const SUPABASE_URL="https://yfjvqxnrohqxyghbytfn.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_zYrO-tjmnhybxD_N_E0svg_ZP5hgZuX";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,window.DMA26.authOptions());
+const list=document.getElementById("accountList"),notice=document.getElementById("notice");
+const activeKey=()=>window.DMA26.activeStorageKey();
+function initials(value){return (value||"DM").split(/[\s@._-]+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join("")||"DM"}
+function render(){
+ const accounts=window.DMA26.getAccounts();list.replaceChildren();
+ if(!accounts.length){list.textContent="No saved accounts yet. Add an account to get started.";return}
+ accounts.forEach(account=>{
+  const row=document.createElement("div");row.className="account";
+  const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=initials(account.nickname||account.email);
+  const detail=document.createElement("div");detail.className="details";
+  const name=document.createElement("strong");name.textContent=account.nickname||account.email||"DMA 26 account";
+  const email=document.createElement("small");email.textContent=account.email||"Email not available";
+  const status=document.createElement("small");status.textContent=account.storageKey===activeKey()?"Currently active on this device":"Saved on this device";
+  detail.append(name,email,status);
+  const actions=document.createElement("div");actions.className="actions";
+  if(account.storageKey!==activeKey()){
+   const sw=document.createElement("button");sw.textContent="Switch to account";sw.addEventListener("click",()=>{localStorage.setItem("dma26_active_auth_storage",account.storageKey);location.href="chat.html"});actions.append(sw);
+  }else{
+   const active=document.createElement("button");active.className="secondary";active.textContent="Active";active.disabled=true;actions.append(active);
+  }
+  const remove=document.createElement("button");remove.className="danger";remove.textContent="Remove from device";
+  remove.addEventListener("click",()=>{
+   if(!confirm("Remove this saved sign-in from this device? The DMA 26 account itself will not be deleted."))return;
+   const remaining=window.DMA26.getAccounts().filter(item=>item.userId!==account.userId);
+   window.DMA26.setAccounts(remaining);localStorage.removeItem(account.storageKey);
+   if(account.storageKey===activeKey()){
+    if(remaining.length){localStorage.setItem("dma26_active_auth_storage",remaining[0].storageKey);location.href="chat.html";return}
+    localStorage.removeItem("dma26_active_auth_storage");location.href="login.html";return;
+   }
+   render();notice.textContent="Account sign-in removed from this device.";
+  });
+  actions.append(remove);row.append(avatar,detail,actions);list.append(row);
+ });
+}
+async function init(){
+ const {data,error}=await db.auth.getUser();
+ if(error||!data.user){location.replace("login.html");return}
+ window.DMA26.registerCurrentAccount(data.user);render();
+ notice.textContent="Your saved accounts are ready. You can add as many accounts as the service registration rules allow.";
+}
+document.getElementById("addAccount").addEventListener("click",()=>location.href="login.html?add=1");
+document.getElementById("backToChat").addEventListener("click",()=>location.href="chat.html");
+init();
+</script></body></html>
