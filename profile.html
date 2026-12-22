@@ -435,18 +435,22 @@ form.addEventListener("submit", async function(event) {
       avatarUrl = filePath;
     }
 
-    const { error: publicError } = await supabase
+    // Upsert guarantees every signed-in account has a profile row.
+    // UPDATE alone can return no error while changing zero rows.
+    const { data: savedProfile, error: publicError } = await supabase
       .from("profiles")
-      .update({
+      .upsert({
+        id: currentUser.id,
         nickname: nickname,
         bio: bio,
         avatar_url: avatarUrl
-      })
-      .eq("id", currentUser.id);
+      }, { onConflict: "id" })
+      .select("id,nickname,bio,avatar_url")
+      .single();
 
-    if (publicError) {
+    if (publicError || !savedProfile) {
       throw new Error("Public profile could not be saved: " +
-        publicError.message);
+        (publicError?.message || "No profile row was returned."));
     }
 
     const { error: privateError } = await supabase
