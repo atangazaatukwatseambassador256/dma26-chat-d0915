@@ -39,6 +39,7 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_zYrO-tjmnhybxD_N_E0svg_ZP5hgZuX";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,window.DMA26.authOptions());
 const list=document.getElementById("accountList"),notice=document.getElementById("notice");
 const activeKey=()=>window.DMA26.activeStorageKey();
+let currentUserId=null;
 function initials(value){return (value||"DM").split(/[\s@._-]+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join("")||"DM"}
 function render(){
  const accounts=window.DMA26.getAccounts();list.replaceChildren();
@@ -52,7 +53,7 @@ function render(){
   const status=document.createElement("small");status.textContent=account.storageKey===activeKey()?"Currently active on this device":"Saved on this device";
   detail.append(name,email,status);
   const actions=document.createElement("div");actions.className="actions";
-  if(account.storageKey!==activeKey()){
+  if(account.userId!==currentUserId){
    const sw=document.createElement("button");sw.textContent="Switch to account";sw.addEventListener("click",()=>{localStorage.setItem("dma26_active_auth_storage",account.storageKey);location.href="chat.html"});actions.append(sw);
   }else{
    const active=document.createElement("button");active.className="secondary";active.textContent="Active";active.disabled=true;actions.append(active);
@@ -72,10 +73,10 @@ function render(){
  });
 }
 async function init(){
- const {data,error}=await db.auth.getUser();
- if(error||!data.user){location.replace("login.html");return}
- window.DMA26.registerCurrentAccount(data.user);render();
- notice.textContent="Your saved accounts are ready. You can add as many accounts as the service registration rules allow.";
+ const {data}=await db.auth.getUser();
+ if(data?.user){currentUserId=data.user.id;window.DMA26.registerCurrentAccount(data.user)}
+ render();
+ notice.textContent=window.DMA26.getAccounts().length?"Your saved accounts are ready. Choose one to switch, or add another account.":"No saved accounts yet. Add an account to get started.";
 }
 document.getElementById("addAccount").addEventListener("click",()=>location.href="login.html?add=1");
 document.getElementById("backToChat").addEventListener("click",()=>location.href="chat.html");
