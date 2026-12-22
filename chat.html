@@ -158,13 +158,14 @@ button,input{font:inherit}button{cursor:pointer}
 
 <div class="modal-bg" id="settingsModal"><div class="modal">
  <button class="close" data-close="settingsModal">×</button><h2>⚙ Settings</h2>
- <div class="setting-row">Account<small>Manage your DMA 26 Chat account.</small></div>
- <div class="setting-row">Appearance<small>WhatsApp-inspired green and white theme.</small></div>
- <div class="setting-row">Chat wallpaper<small>Decorative conversation background.</small></div>
- <a class="setting-row" href="notifications.html">Notifications<small>View your account activity and new message alerts.</small></a>
- <a class="setting-row" href="privacy.html">Privacy & Security<small>Manage online status, last seen and read receipts.</small></a>
- <a class="setting-row" href="groups.html">Groups<small>Create and manage group conversations.</small></a>
- <a class="setting-row" href="status.html">Status Updates<small>Share updates that expire after 24 hours.</small></a>
+ <a class="setting-row" href="profile.html">My Profile<small>Edit your public nickname, profile picture and bio.</small></a>
+ <a class="setting-row" href="privacy.html">Privacy & Security<small>Control profile visibility, online status, read receipts and who can message you.</small></a>
+ <a class="setting-row" href="notifications.html">Notifications<small>Manage activity alerts and browser push notifications.</small></a>
+ <a class="setting-row" href="contacts.html">Find People & Contacts<small>Search members, add contacts, block or report accounts.</small></a>
+ <a class="setting-row" href="groups.html">Groups<small>Create groups, manage members and group administrators.</small></a>
+ <a class="setting-row" href="status.html">Status Updates<small>Share text, photo, video or audio updates that expire after 24 hours.</small></a>
+ <a class="setting-row" href="help.html">Help & Support<small>Read guidance about using DMA 26 Chat.</small></a>
+ <a class="setting-row" href="admin-reports.html">Administrator: Review Reports<small>Restricted to assigned DMA 26 administrators.</small></a>
  <button class="modal-action" data-close="settingsModal">Close</button>
 </div></div>
 <div class="modal-bg" id="profileModal"><div class="modal">
@@ -939,15 +940,17 @@ voiceNoteButton.addEventListener("click",async()=>{
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){showNotice("Voice recording is not supported in this browser.",true);return;}
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  const mimeType=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":"audio/webm";
-  mediaRecorder=new MediaRecorder(stream,{mimeType});recordedChunks=[];
+  const supportedTypes=["audio/webm;codecs=opus","audio/webm","audio/mp4"];
+  const mimeType=supportedTypes.find(type=>MediaRecorder.isTypeSupported(type));
+  mediaRecorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream);recordedChunks=[];
   mediaRecorder.ondataavailable=event=>{if(event.data?.size)recordedChunks.push(event.data);};
   mediaRecorder.onstop=async()=>{
    stream.getTracks().forEach(track=>track.stop());
-   voiceNoteButton.textContent="🎙";voiceNoteButton.title="Record a voice note";
+   voiceNoteButton.textContent="🎙 Voice note";voiceNoteButton.title="Record a voice note";
    const blob=new Blob(recordedChunks,{type:mediaRecorder.mimeType||"audio/webm"});
    if(!blob.size){showNotice("No voice note was recorded.",true);return;}
-   const path=currentConversation.id+"/"+currentUser.id+"/"+Date.now()+"-voice-note.webm";
+   const extension=(blob.type.includes("mp4")?"m4a":blob.type.includes("ogg")?"ogg":"webm");
+   const path=currentConversation.id+"/"+currentUser.id+"/"+Date.now()+"-voice-note."+extension;
    voiceNoteButton.disabled=true;uploadProgress.textContent="Uploading voice note...";
    try{
     const {error:uploadError}=await supabaseClient.storage.from("chat-media").upload(path,blob,{contentType:blob.type,upsert:false});
@@ -959,7 +962,7 @@ voiceNoteButton.addEventListener("click",async()=>{
    }catch(error){showNotice("Voice note failed: "+(error.message||"Please try again."),true);}
    finally{voiceNoteButton.disabled=false;uploadProgress.textContent="";}
   };
-  mediaRecorder.start();voiceNoteButton.textContent="■";voiceNoteButton.title="Stop and send voice note";showNotice("Recording... click the square to stop and send.");
+  mediaRecorder.start();voiceNoteButton.textContent="■ Stop & send";voiceNoteButton.title="Stop and send voice note";showNotice("Recording... click Stop & send when you are finished.");
  }catch(error){showNotice("Microphone access failed: "+(error.message||"Check your browser permission."),true);}
 });
 
