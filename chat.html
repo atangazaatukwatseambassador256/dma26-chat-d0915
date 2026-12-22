@@ -65,7 +65,25 @@ button,input{font:inherit}button{cursor:pointer}
 .empty h2{color:var(--green);margin-bottom:10px;font-size:21px}
 .composer{padding:12px 18px;background:#f0f2f5;display:flex;gap:10px;align-items:center}
 .composer input{flex:1;min-width:0;padding:14px 18px;border:0;background:white;border-radius:25px;outline:none;font-size:14px}
-.composer-action{border:0;background:transparent;color:#54656f;font-size:22px;padding:7px}.voice-note-action{font-size:12px;font-weight:700;background:#d9fdd3;color:#075e54;border-radius:20px;padding:10px 13px;white-space:nowrap}
+.composer-action{border:0;background:transparent;color:#54656f;font-size:22px;padding:7px}
+ .voice-note-action{width:46px;height:46px;display:grid;place-items:center;border:0;border-radius:50%;background:linear-gradient(145deg,#20c997,#087e70);color:white;font-size:21px;box-shadow:0 5px 14px #087e7040;transition:transform .18s,box-shadow .18s}
+ .voice-note-action:hover{transform:translateY(-2px);box-shadow:0 8px 18px #087e7048}
+ .recording-controls{flex:1;min-width:0;display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #d9e5e1;border-radius:28px;padding:6px 9px;box-shadow:0 2px 8px #102a2410}
+ .recording-controls[hidden]{display:none}
+ .record-cancel,.record-stop,.record-send{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:50%;display:grid;place-items:center;font-size:18px}
+ .record-cancel{background:#fff0f0;color:#c0392b}.record-stop{background:#fff0f0;color:#c0392b}.record-send{background:#087e70;color:#fff}
+ .recording-meta{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+ .recording-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 4px #e5484d20;animation:recordPulse 1.2s infinite}
+ .recording-timer{font-size:12px;font-variant-numeric:tabular-nums;color:#31434a;min-width:38px}
+ .recording-wave{height:30px;flex:1;display:flex;align-items:center;justify-content:center;gap:3px;overflow:hidden}
+ .recording-wave span{display:block;width:3px;height:7px;border-radius:4px;background:#13a58b;animation:waveMotion .7s ease-in-out infinite alternate;transform-origin:center}
+ .recording-wave span:nth-child(3n){animation-delay:.18s}.recording-wave span:nth-child(3n+1){animation-delay:.36s}.recording-wave span:nth-child(4n){animation-duration:.48s}
+ .recording-controls.preview .recording-dot{background:#a0aab0;box-shadow:none;animation:none}
+ .recording-controls.preview .recording-wave span{animation:none;height:5px;opacity:.55}
+ .recording-label{font-size:11px;color:#667781;white-space:nowrap}
+ @keyframes waveMotion{from{height:5px;opacity:.55}to{height:25px;opacity:1}}
+ @keyframes recordPulse{50%{box-shadow:0 0 0 7px #e5484d12;opacity:.65}}
+ @media(max-width:700px){.recording-controls{gap:7px;padding:5px 7px}.recording-label{display:none}.recording-wave{gap:2px}.recording-wave span{width:2px}}
 .send{width:45px;height:45px;border:0;border-radius:50%;background:var(--green);color:white;font-size:20px}
 .send:disabled{opacity:.45;cursor:not-allowed}
 .menu-wrap{position:relative}
@@ -148,7 +166,13 @@ button,input{font:inherit}button{cursor:pointer}
  <form class="composer" id="messageForm">
   <button type="button" class="composer-action" title="Emoji" id="emojiButton">☺</button>
   <input id="messageInput" placeholder="Select a chat first..." autocomplete="off" disabled>
-  <button type="button" class="composer-action voice-note-action" title="Record a voice note" aria-label="Record a voice note" id="voiceNoteButton">🎙 Voice note</button>
+  <button type="button" class="voice-note-action" title="Record a voice note" aria-label="Record a voice note" id="voiceNoteButton">🎙</button>
+   <div class="recording-controls" id="recordingControls" hidden>
+    <button type="button" class="record-cancel" id="cancelVoiceButton" title="Cancel recording" aria-label="Cancel recording">×</button>
+    <div class="recording-meta"><span class="recording-dot"></span><span class="recording-timer" id="recordingTimer">0:00</span><div class="recording-wave" id="recordingWave" aria-label="Audio recording waveform"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span class="recording-label" id="recordingLabel">Recording</span></div>
+    <button type="button" class="record-stop" id="stopVoiceButton" title="Stop recording" aria-label="Stop recording">■</button>
+    <button type="button" class="record-send" id="sendVoiceButton" title="Send voice note" aria-label="Send voice note" hidden>➤</button>
+   </div>
   <button type="button" class="composer-action" title="Photos, videos, audio and documents" id="attachmentButton">＋</button>
   <button class="send" id="sendButton" type="submit" disabled>➤</button>
  </form>
@@ -220,6 +244,8 @@ function showNotice(text,isError=false){
  notice.textContent=text;
  notice.style.color=isError?"#c62828":"#075e54";
 }
+ const welcomeNotice=sessionStorage.getItem("dma26_welcome_notice");
+ if(welcomeNotice){sessionStorage.removeItem("dma26_welcome_notice");showNotice(welcomeNotice);}
 function initials(name){
  return (name||"DM").split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0].toUpperCase()).join("");
 }
@@ -931,42 +957,82 @@ document.getElementById("acceptCallButton").addEventListener("click",acceptIncom
 document.getElementById("declineCallButton").addEventListener("click",async()=>{if(activeCall)await sendCallSignal("reject");cleanupCall(true);});
 document.getElementById("hangupCallButton").addEventListener("click",hangupCall);
 
-/* VOICE NOTES */
-let mediaRecorder=null,recordedChunks=[];
-const voiceNoteButton=document.getElementById("voiceNoteButton");
-voiceNoteButton.addEventListener("click",async()=>{
- if(!currentConversation||!currentUser){showNotice("Open a conversation before recording a voice note.",true);return;}
- if(mediaRecorder&&mediaRecorder.state==="recording"){mediaRecorder.stop();return;}
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){showNotice("Voice recording is not supported in this browser.",true);return;}
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  const supportedTypes=["audio/webm;codecs=opus","audio/webm","audio/mp4"];
-  const mimeType=supportedTypes.find(type=>MediaRecorder.isTypeSupported(type));
-  mediaRecorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream);recordedChunks=[];
-  mediaRecorder.ondataavailable=event=>{if(event.data?.size)recordedChunks.push(event.data);};
-  mediaRecorder.onstop=async()=>{
-   stream.getTracks().forEach(track=>track.stop());
-   voiceNoteButton.textContent="🎙 Voice note";voiceNoteButton.title="Record a voice note";
-   const blob=new Blob(recordedChunks,{type:mediaRecorder.mimeType||"audio/webm"});
-   if(!blob.size){showNotice("No voice note was recorded.",true);return;}
+/* VOICE NOTES — record, review, cancel or send */
+ let mediaRecorder=null,recordedChunks=[],recordingStream=null,recordingBlob=null,discardRecording=false,recordingClock=null,recordingStartedAt=0;
+ const voiceNoteButton=document.getElementById("voiceNoteButton");
+ const recordingControls=document.getElementById("recordingControls");
+ const recordingTimer=document.getElementById("recordingTimer");
+ const recordingLabel=document.getElementById("recordingLabel");
+ const stopVoiceButton=document.getElementById("stopVoiceButton");
+ const sendVoiceButton=document.getElementById("sendVoiceButton");
+ const cancelVoiceButton=document.getElementById("cancelVoiceButton");
+ function formatRecordingTime(seconds){return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");}
+ function resetVoiceComposer(){
+  if(recordingClock){clearInterval(recordingClock);recordingClock=null;}
+  if(recordingStream){recordingStream.getTracks().forEach(track=>track.stop());recordingStream=null;}
+  mediaRecorder=null;recordedChunks=[];recordingBlob=null;discardRecording=false;
+  recordingControls.hidden=true;recordingControls.classList.remove("preview");
+  recordingTimer.textContent="0:00";recordingLabel.textContent="Recording";
+  stopVoiceButton.hidden=false;stopVoiceButton.disabled=false;sendVoiceButton.hidden=true;sendVoiceButton.disabled=false;cancelVoiceButton.disabled=false;
+  voiceNoteButton.hidden=false;voiceNoteButton.disabled=false;
+  document.getElementById("messageInput").hidden=false;
+  document.getElementById("emojiButton").hidden=false;
+  document.getElementById("attachmentButton").hidden=false;
+ }
+ async function beginVoiceRecording(){
+  if(!currentConversation||!currentUser){showNotice("Open a conversation before recording a voice note.",true);return;}
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){showNotice("Voice recording is not supported in this browser.",true);return;}
+  try{
+   recordingStream=await navigator.mediaDevices.getUserMedia({audio:true});
+   const supportedTypes=["audio/webm;codecs=opus","audio/webm","audio/mp4"];
+   const mimeType=supportedTypes.find(type=>MediaRecorder.isTypeSupported(type));
+   mediaRecorder=mimeType?new MediaRecorder(recordingStream,{mimeType}):new MediaRecorder(recordingStream);
+   recordedChunks=[];recordingBlob=null;discardRecording=false;
+   mediaRecorder.ondataavailable=event=>{if(event.data?.size)recordedChunks.push(event.data);};
+   mediaRecorder.onstop=()=>{
+    if(recordingClock){clearInterval(recordingClock);recordingClock=null;}
+    if(recordingStream){recordingStream.getTracks().forEach(track=>track.stop());recordingStream=null;}
+    if(discardRecording){resetVoiceComposer();showNotice("Voice recording cancelled.");return;}
+    recordingBlob=new Blob(recordedChunks,{type:mediaRecorder?.mimeType||"audio/webm"});
+    if(!recordingBlob.size){resetVoiceComposer();showNotice("No voice note was recorded.",true);return;}
+    recordingControls.classList.add("preview");recordingLabel.textContent="Ready to send";
+    stopVoiceButton.hidden=true;sendVoiceButton.hidden=false;
+    showNotice("Voice note ready. Send it or cancel.");
+   };
+   recordingControls.hidden=false;voiceNoteButton.hidden=true;
+   document.getElementById("messageInput").hidden=true;
+   document.getElementById("emojiButton").hidden=true;
+   document.getElementById("attachmentButton").hidden=true;
+   recordingStartedAt=Date.now();recordingTimer.textContent="0:00";
+   recordingClock=setInterval(()=>{recordingTimer.textContent=formatRecordingTime(Math.floor((Date.now()-recordingStartedAt)/1000));},250);
+   mediaRecorder.start(200);showNotice("Recording your voice note...");
+  }catch(error){resetVoiceComposer();showNotice("Microphone access failed: "+(error.message||"Check your browser permission."),true);}
+ }
+ voiceNoteButton.addEventListener("click",beginVoiceRecording);
+ stopVoiceButton.addEventListener("click",()=>{
+  if(mediaRecorder?.state==="recording"){stopVoiceButton.disabled=true;recordingLabel.textContent="Preparing audio...";mediaRecorder.stop();}
+ });
+ cancelVoiceButton.addEventListener("click",()=>{
+  if(mediaRecorder?.state==="recording"){discardRecording=true;mediaRecorder.stop();}
+  else{resetVoiceComposer();showNotice("Voice note discarded.");}
+ });
+ sendVoiceButton.addEventListener("click",async()=>{
+  if(!recordingBlob||!currentConversation||!currentUser)return;
+  const blob=recordingBlob;const conversationId=currentConversation.id;const userId=currentUser.id;
+  sendVoiceButton.disabled=true;cancelVoiceButton.disabled=true;uploadProgress.textContent="Sending voice note...";
+  try{
    const extension=(blob.type.includes("mp4")?"m4a":blob.type.includes("ogg")?"ogg":"webm");
-   const path=currentConversation.id+"/"+currentUser.id+"/"+Date.now()+"-voice-note."+extension;
-   voiceNoteButton.disabled=true;uploadProgress.textContent="Uploading voice note...";
-   try{
-    const {error:uploadError}=await supabaseClient.storage.from("chat-media").upload(path,blob,{contentType:blob.type,upsert:false});
-    if(uploadError)throw uploadError;
-    const {data,error}=await supabaseClient.from("messages").insert({conversation_id:currentConversation.id,sender_id:currentUser.id,content:path,message_type:"audio"}).select("id,conversation_id,sender_id,content,message_type,created_at").single();
-    if(error){await supabaseClient.storage.from("chat-media").remove([path]);throw error;}
-    if(data&&!messagesElement.querySelector('[data-message-id="'+data.id+'"]')){if(messagesElement.querySelector(".empty"))messagesElement.innerHTML="";await renderMessage(data);scrollMessages();}
-    showNotice("Voice note sent.");
-   }catch(error){showNotice("Voice note failed: "+(error.message||"Please try again."),true);}
-   finally{voiceNoteButton.disabled=false;uploadProgress.textContent="";}
-  };
-  mediaRecorder.start();voiceNoteButton.textContent="■ Stop & send";voiceNoteButton.title="Stop and send voice note";showNotice("Recording... click Stop & send when you are finished.");
- }catch(error){showNotice("Microphone access failed: "+(error.message||"Check your browser permission."),true);}
-});
-
-/* ATTACHMENT UPLOAD */
+   const path=conversationId+"/"+userId+"/"+Date.now()+"-voice-note."+extension;
+   const {error:uploadError}=await supabaseClient.storage.from("chat-media").upload(path,blob,{contentType:blob.type,upsert:false});
+   if(uploadError)throw uploadError;
+   const {data,error}=await supabaseClient.from("messages").insert({conversation_id:conversationId,sender_id:userId,content:path,message_type:"audio"}).select("id,conversation_id,sender_id,content,message_type,created_at").single();
+   if(error){await supabaseClient.storage.from("chat-media").remove([path]);throw error;}
+   if(data&&!messagesElement.querySelector('[data-message-id="'+data.id+'"]')){if(messagesElement.querySelector(".empty"))messagesElement.innerHTML="";await renderMessage(data);scrollMessages();}
+   resetVoiceComposer();showNotice("Voice note sent.");
+  }catch(error){sendVoiceButton.disabled=false;cancelVoiceButton.disabled=false;showNotice("Voice note failed: "+(error.message||"Please try again."),true);}
+  finally{uploadProgress.textContent="";}
+ });
+ /* ATTACHMENT UPLOAD */
 document.getElementById("attachmentButton").addEventListener("click",()=>{
  if(!currentConversation){
   showNotice("Open a conversation before sharing a file.",true);
