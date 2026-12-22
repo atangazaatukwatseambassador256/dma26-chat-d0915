@@ -70,9 +70,9 @@ button,input{font:inherit}button{cursor:pointer}
 .composer{padding:12px 18px;background:#f0f2f5;display:flex;gap:10px;align-items:center}
 .composer input{flex:1;min-width:0;padding:14px 18px;border:0;background:white;border-radius:25px;outline:none;font-size:14px}
 .composer-action{border:0;background:transparent;color:#54656f;font-size:22px;padding:7px}
- .voice-note-action{width:46px;height:46px;display:grid;place-items:center;border:0;border-radius:50%;background:linear-gradient(145deg,#20c997,#087e70);color:white;font-size:21px;box-shadow:0 5px 14px #087e7040;transition:transform .18s,box-shadow .18s}
+ .voice-note-action{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:0;border-radius:50%;background:#087e70;color:white;box-shadow:0 4px 12px #087e7040;transition:transform .18s,box-shadow .18s}.voice-note-action svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
  .voice-note-action:hover{transform:translateY(-2px);box-shadow:0 8px 18px #087e7048}
- .recording-controls{flex:1;min-width:0;display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #d9e5e1;border-radius:28px;padding:6px 9px;box-shadow:0 2px 8px #102a2410}
+ .recording-controls{flex:1;min-width:0;min-height:52px;display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #d9e5e1;border-radius:28px;padding:6px 9px;box-shadow:0 2px 8px #102a2410}.recording-controls:not(.preview) .recording-wave span{animation-duration:var(--wave-speed,.55s)}.recording-controls button:disabled{opacity:.38;cursor:not-allowed}
  .recording-controls[hidden]{display:none}
  .record-cancel,.record-stop,.record-send{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:50%;display:grid;place-items:center;font-size:18px}
  .record-cancel{background:#fff0f0;color:#c0392b}.record-stop{background:#fff0f0;color:#c0392b}.record-send{background:#087e70;color:#fff}
@@ -144,7 +144,7 @@ button,input{font:inherit}button{cursor:pointer}
   <button class="nav-button" data-tab="pinned"><span>📌</span>Pinned</button>
  </div>
  <a class="find-people" href="contacts.html">＋ Find People / Add Contacts</a>
- <div class="quick-links"><a href="groups.html">Groups</a><a href="status.html">Status</a><a href="notifications.html">Notifications</a><a href="privacy.html">Settings</a></div>
+ <div class="quick-links"><a href="groups.html">Groups</a><a href="status.html">Status</a><a href="notifications.html">Notifications</a><a href="account-manager.html">Accounts</a><a href="privacy.html">Settings</a></div>
  <div class="search"><input id="search" placeholder="⌕ Search conversations..."></div>
  <div class="section" id="listHeading">YOUR CONVERSATIONS</div>
  <div class="contacts" id="contacts"><div class="empty-list">Loading your conversations...</div></div>
@@ -171,7 +171,7 @@ button,input{font:inherit}button{cursor:pointer}
  <form class="composer" id="messageForm">
   <button type="button" class="composer-action" title="Emoji" id="emojiButton">☺</button>
   <input id="messageInput" placeholder="Select a chat first..." autocomplete="off" disabled>
-  <button type="button" class="voice-note-action" title="Record a voice note" aria-label="Record a voice note" id="voiceNoteButton">🎙</button>
+  <button type="button" class="voice-note-action" title="Record a voice note" aria-label="Record a voice note" id="voiceNoteButton"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"></path></svg></button>
    <div class="recording-controls" id="recordingControls" hidden>
     <button type="button" class="record-cancel" id="cancelVoiceButton" title="Cancel recording" aria-label="Cancel recording">×</button>
     <div class="recording-meta"><span class="recording-dot"></span><span class="recording-timer" id="recordingTimer">0:00</span><div class="recording-wave" id="recordingWave" aria-label="Audio recording waveform"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span class="recording-label" id="recordingLabel">Recording</span></div>
@@ -989,6 +989,7 @@ document.getElementById("hangupCallButton").addEventListener("click",hangupCall)
   document.getElementById("messageInput").hidden=false;
   document.getElementById("emojiButton").hidden=false;
   document.getElementById("attachmentButton").hidden=false;
+  document.getElementById("sendButton").hidden=false;
  }
  async function beginVoiceRecording(){
   if(!currentConversation||!currentUser){showNotice("Open a conversation before recording a voice note.",true);return;}
@@ -1007,10 +1008,12 @@ document.getElementById("hangupCallButton").addEventListener("click",hangupCall)
     recordingBlob=new Blob(recordedChunks,{type:mediaRecorder?.mimeType||"audio/webm"});
     if(!recordingBlob.size){resetVoiceComposer();showNotice("No voice note was recorded.",true);return;}
     recordingControls.classList.add("preview");recordingLabel.textContent="Ready to send";
-    stopVoiceButton.hidden=true;sendVoiceButton.hidden=false;
+    stopVoiceButton.hidden=true;sendVoiceButton.hidden=false;sendVoiceButton.disabled=false;
     showNotice("Voice note ready. Send it or cancel.");
    };
-   recordingControls.hidden=false;voiceNoteButton.hidden=true;
+   recordingControls.hidden=false;recordingControls.classList.remove("preview");voiceNoteButton.hidden=true;
+   cancelVoiceButton.hidden=false;stopVoiceButton.hidden=false;sendVoiceButton.hidden=false;sendVoiceButton.disabled=true;
+   document.getElementById("sendButton").hidden=true;
    document.getElementById("messageInput").hidden=true;
    document.getElementById("emojiButton").hidden=true;
    document.getElementById("attachmentButton").hidden=true;
