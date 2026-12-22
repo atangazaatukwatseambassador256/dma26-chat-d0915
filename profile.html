@@ -177,7 +177,7 @@ Manage your profile and choose how other people see you on DMA 26 Chat.
 
   <label class="upload">
     Change profile picture
-    <input type="file" id="photo" accept="image/*">
+    <input type="file" id="photo" accept="image/jpeg,image/png,image/webp,image/gif">
   </label>
 </div>
 
@@ -345,8 +345,8 @@ photo.addEventListener("change", function() {
 
   if (!file) return;
 
-  if (!file.type.startsWith("image/")) {
-    showNotice("Please select a valid image.");
+  if (!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)) {
+    showNotice("Please select a JPG, PNG, WEBP or GIF image.");
     this.value = "";
     return;
   }
@@ -406,14 +406,9 @@ form.addEventListener("submit", async function(event) {
     let avatarUrl = currentAvatarUrl;
 
     if (selectedPhoto) {
-      const extension =
-        selectedPhoto.name.split(".").pop().toLowerCase();
-
-      const allowedExtensions = ["jpg","jpeg","png","webp","gif"];
-
-      if (!allowedExtensions.includes(extension)) {
-        throw new Error("Please use a JPG, PNG, WEBP or GIF image.");
-      }
+      const extensionByType = {"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"};
+      const extension = extensionByType[selectedPhoto.type];
+      if (!extension) throw new Error("Please use a JPG, PNG, WEBP or GIF image.");
 
       // Each user's pictures are stored inside their own folder.
       const filePath =
@@ -423,6 +418,7 @@ form.addEventListener("submit", async function(event) {
         .from("profile-pictures")
         .upload(filePath, selectedPhoto, {
           cacheControl: "3600",
+          contentType: selectedPhoto.type,
           upsert: false
         });
 
@@ -431,6 +427,11 @@ form.addEventListener("submit", async function(event) {
           uploadError.message);
       }
 
+      const { data: verification, error: verificationError } = await supabase.storage
+        .from("profile-pictures").createSignedUrl(filePath, 3600);
+      if (verificationError || !verification?.signedUrl) {
+        throw new Error("The picture uploaded but could not be opened. Please check the profile-picture storage permissions in Supabase.");
+      }
       avatarUrl = filePath;
     }
 
