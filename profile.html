@@ -227,7 +227,8 @@ const SUPABASE_KEY = "sb_publishable_zYrO-tjmnhybxD_N_E0svg_ZP5hgZuX";
 
 const supabase = window.supabase.createClient(
   SUPABASE_URL,
-  SUPABASE_KEY
+  SUPABASE_KEY,
+  window.DMA26.authOptions()
 );
 
 const avatar = document.getElementById("avatar");
